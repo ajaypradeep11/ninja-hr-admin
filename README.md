@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NinjaHR Admin
 
-## Getting Started
+The control plane for the NinjaHR platform: view every company and its users, create companies, delete companies and users, and read cross-company system logs. Deliberately narrow — it is not an HR product, it is the operator's console over one.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in the two keys, see below
+npm run dev -- --port 3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3001](http://localhost:3001). Port 3001 because 3000 is usually `ninja-hr-frontend`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+NINJA_HR_API_URL=http://localhost:4000/api/v1
+NINJA_HR_INTERNAL_KEY=dev-internal-key
+NINJA_HR_PLATFORM_KEY=<matches PLATFORM_ADMIN_KEY in ninja-hr-backend/.env>
+```
 
-## Learn More
+**Both keys are required.** The backend guards `platform-admin` twice: a global check on `x-internal-key`, and a second one on `x-platform-admin-key`. They are separate secrets on purpose — the internal key is shared with the BFF, seeds and e2e, while these routes read across every tenant and can cascade-delete a company. With only one set, every request 401s.
 
-To learn more about Next.js, take a look at the following resources:
+Credentials are injected only by the server-side `/api/hr/*` proxy and never reach the browser.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+There is **no demo mode**. If the API can't be reached the console shows an error and no data — it will not invent companies, because a fallback that looks like real data hides a broken backend.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Requires
 
-## Deploy on Vercel
+`ninja-hr-backend` running with a `PLATFORM_ADMIN_KEY` set. Note that backend's `.env` may point at the live database (`DB_LIVE=true`) — deletes from this console cascade to real data.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
